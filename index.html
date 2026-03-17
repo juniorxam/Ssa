@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSA · Questionários Profissionais</title>
+    <!-- jsPDF + autoTable (otimizado para perguntas completas) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { background: #eef2f5; display: flex; justify-content: center; padding: 2rem 1rem; }
+        .container {
+            max-width: 1100px; width: 100%; background: white; border-radius: 32px;
+            box-shadow: 0 20px 40px -8px rgba(0, 45, 70, 0.2); overflow: hidden;
+            border: 1px solid #cbdae6;
+        }
+        /* cabeçalho oficial Tocantins */
+        .gov-header {
+            background: #0b2c45; color: white; padding: 1.2rem 2.2rem;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+            border-bottom: 5px solid #f7b731;
+        }
+        .gov-header .titulo-secretaria { line-height: 1.3; }
+        .gov-header .titulo-secretaria .linha1 {
+            font-weight: 700; font-size: 1.3rem; letter-spacing: 0.3px;
+        }
+        .gov-header .titulo-secretaria .linha2 {
+            font-size: 0.9rem; opacity: 0.9; font-weight: 400;
+        }
+        .gov-header .brasao {
+            margin-left: auto; background: #1a405b; padding: 0.5rem 1.5rem;
+            border-radius: 40px; display: flex; align-items: center; gap: 12px;
+            font-weight: 500; font-size: 0.95rem;
+        }
+        .titulo-principal {
+            background: #e6edf6; padding: 1.4rem 2.2rem;
+            border-bottom: 1px solid #b0c7de;
+        }
+        .titulo-principal h1 {
+            color: #0b2c45; font-weight: 600; font-size: 2rem;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .subtitulo-ssa {
+            background: #dbe6f0; padding: 0.7rem 2.2rem; font-weight: 600;
+            color: #1a4b6d; border-left: 8px solid #f4a81d; font-size: 1.1rem;
+        }
+        .form-body { padding: 2rem 2.2rem; }
+        .pergunta-bloco {
+            background: #f8fbfe; border: 1px solid #d3e0ed; border-radius: 24px;
+            margin-bottom: 1.8rem; padding: 1.2rem 1.8rem; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .pergunta-numero {
+            display: inline-block; background: #0b2c45; color: white;
+            padding: 0.3rem 1.4rem; border-radius: 30px; font-weight: 600;
+            font-size: 0.85rem; margin-bottom: 0.7rem; letter-spacing: 0.3px;
+        }
+        .pergunta-texto-completo {
+            font-weight: 500; font-size: 1.05rem; color: #003057;
+            margin-bottom: 1.2rem; line-height: 1.5; background: #ebf2fa;
+            padding: 1rem 1.3rem; border-radius: 18px; border-left: 5px solid #2b6a9e;
+        }
+        .resposta-field {
+            width: 100%; border: 2px solid #c2d6e8; border-radius: 20px;
+            padding: 1rem 1.4rem; font-size: 1rem; background: white;
+            resize: vertical; transition: 0.15s; font-family: 'Segoe UI', monospace;
+        }
+        .resposta-field:focus {
+            border-color: #0f5b8c; outline: none; box-shadow: 0 0 0 4px rgba(20,100,180,0.15);
+        }
+        .identidade {
+            background: #edf3fa; border-radius: 36px; padding: 1.8rem 2.2rem;
+            margin: 2rem 0 2rem; display: flex; flex-wrap: wrap; gap: 2rem;
+            border: 1px solid #b9cfeb;
+        }
+        .campo {
+            flex: 1 1 240px;
+        }
+        .campo label {
+            font-weight: 700; color: #103c5c; display: flex; align-items: center;
+            gap: 8px; margin-bottom: 0.5rem; font-size: 1.05rem;
+        }
+        .campo input {
+            width: 100%; padding: 1rem 1.4rem; border: 1px solid #a8bed9;
+            border-radius: 50px; font-size: 1rem; background: white;
+        }
+        .action-buttons {
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; margin-top: 1.5rem; gap: 1.2rem;
+        }
+        .btn-pdf {
+            background: #1d6f42; color: white; border: none; padding: 1rem 3rem;
+            border-radius: 60px; font-size: 1.25rem; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 15px; cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0,80,40,0.3); transition: 0.2s;
+            border: 1px solid #0d4f2c;
+        }
+        .btn-pdf:hover { background: #0d512b; transform: scale(1.02); }
+        .btn-limpar {
+            background: transparent; border: 2px solid #4f6f8f; color: #234b6b;
+            padding: 0.8rem 2.5rem; border-radius: 60px; font-weight: 600;
+            font-size: 1.1rem; cursor: pointer; transition: 0.2s;
+        }
+        .btn-limpar:hover { background: #dee9f2; }
+        .footer-legal {
+            margin-top: 2rem; font-size: 0.85rem; color: #3e5a73; text-align: right;
+            border-top: 1px dashed #b0c7dc; padding-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- cabeçalho governo -->
+    <div class="gov-header">
+        <div class="titulo-secretaria">
+            <div class="linha1">SECRETARIA DA SAÚDE · TOCANTINS</div>
+            <div class="linha2">SGPES/DRMATS/GRT · Diretoria de Regulação, Monitoramento e Avaliação do Trabalho na Saúde</div>
+        </div>
+        <div class="brasao">
+            <i class="fas fa-tree" style="color: #f7b731;"></i>
+            <span>GOVERNO DO ESTADO</span>
+            <i class="fas fa-map-pin"></i>
+        </div>
+    </div>
+
+    <div class="titulo-principal">
+        <h1><i class="fas fa-file-alt" style="color: #1f6390;"></i> QUESTIONAMENTOS SSA (SERVIÇO SOCIAL AUTÔNOMO)</h1>
+    </div>
+    <div class="subtitulo-ssa">
+        <i class="fas fa-pen-fancy"></i> Formulário de manifestação do profissional — responda a todos os itens
+    </div>
+
+    <div class="form-body">
+        <!-- identificação -->
+        <div class="identidade">
+            <div class="campo">
+                <label><i class="fas fa-user-circle"></i> Nome do profissional</label>
+                <input type="text" id="nomeProf" placeholder="Nome completo" autocomplete="off">
+            </div>
+            <div class="campo">
+                <label><i class="fas fa-stethoscope"></i> Cargo / função</label>
+                <input type="text" id="cargoProf" placeholder="ex.: enfermeiro, técnico administrativo">
+            </div>
+        </div>
+
+        <!-- container onde as 8 perguntas serão renderizadas por js (garantindo texto integral) -->
+        <div id="perguntasWrapper"></div>
+
+        <!-- botões -->
+        <div class="action-buttons">
+            <button class="btn-pdf" id="gerarPdfBtn"><i class="fas fa-file-pdf"></i> GERAR PDF (PERGUNTA + RESPOSTA)</button>
+            <button class="btn-limpar" id="limparBtn"><i class="fas fa-eraser"></i> Limpar respostas</button>
+        </div>
+        <div class="footer-legal">
+            <i class="fas fa-check-circle" style="color: #2b6a4b;"></i> As respostas preenchidas são de inteira responsabilidade do profissional. O PDF gerado conterá o texto completo das perguntas.
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Array com as 8 perguntas na íntegra (conforme documento original)
+        const questoes = [
+            "1 - Como funciona a cessão dos profissionais na paraestatal SSA (Serviço Social Autônomo) – qual o instrumento de cessão utilizado – quais as cláusulas? (cópia do instrumento de cessão).",
+            "2 – Existe um controle da legalidade dos atos da gestão? (modelos/cópia dos instrumentos de gestão).",
+            "3 – Qual a legislação norteadora para a carga horária dos profissionais efetivos e contratados?",
+            "4 – Qual o regime de trabalho dos profissionais atuantes na SSA?",
+            "5 – Existe um Regimento Interno para a implementação da SSA?",
+            "6 - Em que parâmetro é realizada a progressão dos profissionais – quais os critérios admitidos?",
+            "7 – Em que parâmetro é realizado pagamento do adicional de insalubridade?",
+            "8 – Como é mensurada a responsabilidade trabalhista dos profissionais junto ao ente federativo? O ente possui responsabilidade apenas fiscalizadora? Existe uma subterceirização dos serviços?"
+        ];
+
+        const wrapper = document.getElementById('perguntasWrapper');
+        // Cria cada pergunta com destaque e textarea
+        questoes.forEach((q, idx) => {
+            const bloco = document.createElement('div');
+            bloco.className = 'pergunta-bloco';
+
+            const numeroSpan = document.createElement('span');
+            numeroSpan.className = 'pergunta-numero';
+            numeroSpan.textContent = `QUESTIONAMENTO ${idx+1}`;
+            bloco.appendChild(numeroSpan);
+
+            const perguntaDiv = document.createElement('div');
+            perguntaDiv.className = 'pergunta-texto-completo';
+            perguntaDiv.textContent = q;  // texto integral
+            bloco.appendChild(perguntaDiv);
+
+            const textarea = document.createElement('textarea');
+            textarea.className = 'resposta-field';
+            textarea.rows = 3;
+            textarea.placeholder = 'Digite sua resposta detalhada...';
+            textarea.id = `resposta_${idx+1}`;
+            bloco.appendChild(textarea);
+
+            wrapper.appendChild(bloco);
+        });
+
+        // Coletar dados (nome, cargo, respostas)
+        function coletarRespostas() {
+            const nome = document.getElementById('nomeProf').value.trim() || '(não informado)';
+            const cargo = document.getElementById('cargoProf').value.trim() || '(não informado)';
+            const respostas = [];
+            for (let i = 1; i <= 8; i++) {
+                const el = document.getElementById(`resposta_${i}`);
+                respostas.push(el ? el.value : '');
+            }
+            return { nome, cargo, respostas };
+        }
+
+        // Limpar campos
+        function limparTudo() {
+            document.getElementById('nomeProf').value = '';
+            document.getElementById('cargoProf').value = '';
+            for (let i = 1; i <= 8; i++) {
+                const ta = document.getElementById(`resposta_${i}`);
+                if (ta) ta.value = '';
+            }
+        }
+
+        // Geração do PDF com PERGUNTA COMPLETA e resposta lado a lado
+        function gerarPDF() {
+            const { nome, cargo, respostas } = coletarRespostas();
+
+            if (!nome || nome === '(não informado)') {
+                if (!confirm('Nome não preenchido. Deseja gerar PDF mesmo assim?')) return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+
+            // ---- cabeçalho governamental ----
+            doc.setFillColor(11, 44, 69); // #0b2c45
+            doc.rect(0, 0, 210, 24, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(13);
+            doc.setFont('helvetica', 'bold');
+            doc.text('SECRETARIA DA SAÚDE · TOCANTINS', 12, 9);
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.text('SGPES/DRMATS/GRT · Praça dos Girassóis, Esplanada das Secretarias, Palmas-TO CEP 77.015-007', 12, 16);
+            doc.text('www.to.gov.br/saude', 12, 21);
+            // linha dourada
+            doc.setDrawColor(247, 183, 49);
+            doc.setLineWidth(0.9);
+            doc.line(0, 25, 210, 25);
+
+            // título
+            doc.setTextColor(0, 40, 70);
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.text('QUESTIONAMENTOS SSA - RESPOSTAS DO PROFISSIONAL', 12, 36);
+
+            // identificação
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Profissional:', 12, 47);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`${nome}  ·  Cargo: ${cargo}`, 40, 47);
+
+            // preparar corpo da tabela com pergunta completa + resposta
+            const bodyTable = [];
+            for (let i = 0; i < questoes.length; i++) {
+                // Garantir que a pergunta esteja completa (sem cortes)
+                const perguntaCompleta = questoes[i];
+                const respostaText = respostas[i] && respostas[i].trim() !== '' ? respostas[i] : '( sem resposta )';
+                bodyTable.push([ perguntaCompleta, respostaText ]);
+            }
+
+            // autoTable com coluna larga para pergunta e resposta
+            doc.autoTable({
+                startY: 55,
+                head: [['Pergunta (texto integral)', 'Resposta do profissional']],
+                body: bodyTable,
+                theme: 'grid',
+                headStyles: { fillColor: [11, 44, 69], textColor: 255, fontStyle: 'bold', halign: 'center' },
+                alternateRowStyles: { fillColor: [245, 249, 252] },
+                margin: { left: 10, right: 10 },
+                styles: { fontSize: 9, cellPadding: 4, valign: 'top', overflow: 'linebreak' },
+                columnStyles: {
+                    0: { cellWidth: 70 },  // pergunta
+                    1: { cellWidth: 'auto' } // resposta ocupa o restante
+                },
+                didDrawPage: function(data) {
+                    // rodapé discreto
+                    doc.setFontSize(7);
+                    doc.setTextColor(100, 100, 100);
+                    doc.text('Documento gerado por formulário eletrônico SSA. As informações são de responsabilidade do profissional.', data.settings.margin.left, doc.internal.pageSize.height - 5);
+                }
+            });
+
+            // anexar data e referência ao final
+            const finalY = doc.lastAutoTable.finalY + 8;
+            doc.setFontSize(9);
+            doc.setTextColor(50, 50, 50);
+            doc.text(`Data de preenchimento: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, 12, finalY);
+            doc.text('Assinatura digital não aplicável — documento de registro de respostas.', 12, finalY + 5);
+
+            // Salvar com nome personalizado
+            const nomeArquivo = `SSA_${nome.replace(/\s+/g, '_').substring(0, 25)}.pdf`;
+            doc.save(nomeArquivo);
+        }
+
+        // Eventos
+        document.getElementById('gerarPdfBtn').addEventListener('click', gerarPDF);
+        document.getElementById('limparBtn').addEventListener('click', limparTudo);
+
+        // Opcional: preenchimento rápido com exemplos (apenas para teste)
+        function preencherExemplo() {
+            document.getElementById('nomeProf').value = 'Dra. Mariana Oliveira';
+            document.getElementById('cargoProf').value = 'Médica reguladora';
+            const exemplos = [
+                'A cessão ocorre mediante instrumento de cooperação com cláusulas de ônus...',
+                'Há controle via relatórios mensais enviados à diretoria, conforme instrução normativa...',
+                'Lei Estadual nº 2.345/2019 e resolução específica da SESA.',
+                'Regime celetista com supervisão da paraestatal, mas submetido à carga horária de 40h.',
+                'Sim, regimento interno aprovado pela portaria nº 07/2022.',
+                'Progressão por tempo de serviço e avaliação de desempenho bienal.',
+                'Adicional pago conforme laudo técnico e percentual definido em acordo coletivo.',
+                'Responsabilidade subsidiária do estado; há fiscalização por meio da Comissão Tripartite.'
+            ];
+            for (let i = 1; i <= 8; i++) {
+                const ta = document.getElementById(`resposta_${i}`);
+                if (ta) ta.value = exemplos[i-1] || '';
+            }
+        }
+        // descomente se quiser dados prévios para demonstração:
+        // preencherExemplo();
+    })();
+</script>
+<!-- pequeno ajuste para eventual pré-visualização -->
+</body>
+</html>
